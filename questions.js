@@ -34,6 +34,9 @@ const year = [
   ['Which country won the men’s Six Nations?', 'France', 'Ireland', 'England', 'Scotland', 'France beat England 48–46 on the last day.', '6n'],
   ['Who won the World Darts Championship in January?', 'Luke Littler', 'Luke Humphries', 'Gian van Veen', 'Michael van Gerwen', 'He beat Gian van Veen 7–1 in the final.', 'darts'],
   ['Who beat Arsenal in the Champions League final?', 'Paris Saint-Germain', 'Real Madrid', 'Bayern Munich', 'Inter Milan', 'It went to penalties after a 1–1 draw.', 'cl'],
+  ['Which London club were relegated from the Premier League?', 'West Ham', 'Tottenham Hotspur', 'Crystal Palace', 'Brentford', 'Spurs survived on the final day.', 'p14'],
+  ['Who won the FA Cup?', 'Manchester City', 'Chelsea', 'Liverpool', 'Aston Villa', 'They beat Chelsea in the final.', 'fa'],
+  ['Which singing star performed at the Winter Olympics opening ceremony?', 'Mariah Carey', 'Dua Lipa', 'Adele', 'Lady Gaga', 'Andrea Bocelli and Laura Pausini sang too.', 'p9'],
   ['Who climbed the Taipei 101 skyscraper without ropes, live on Netflix?', 'Alex Honnold', 'Alain Robert', 'Adam Ondra', 'Tom Cruise', 'The tower is 508 metres tall.', 'honnold'],
 ];
 
@@ -177,6 +180,12 @@ const steal = [
   ['Which KPop Demon Hunters song won an Oscar?', 'Golden', 'Soda Pop', 'Takedown', 'Your Idol', 'The film won Best Animated Feature too.', 'golden'],
   ['The Grammys’ Album of the Year was the first winner in which language?', 'Spanish', 'Korean', 'French', 'Portuguese', 'It was Bad Bunny’s Debí Tirar Más Fotos.', 'sbht'],
   ['Who gave her last BBC weather forecast on 1 April, after 28 years?', 'Carol Kirkwood', 'Louise Lear', 'Sarah Keith-Lucas', 'Helen Willetts', 'She signed off on BBC Breakfast.', 'kirkwood'],
+  ['Who won the Oscar for Best Director?', 'Paul Thomas Anderson', 'Ryan Coogler', 'Chloé Zhao', 'Josh Safdie', 'He made One Battle After Another.', 'osc-dir'],
+  ['Amy Madigan won an Oscar for her role in which horror film?', 'Weapons', 'Sinners', 'Frankenstein', 'The Conjuring: Last Rites', 'It was Best Supporting Actress.', 'weapons'],
+  ['Who hosted the BRIT Awards?', 'Jack Whitehall', 'Maya Jama', 'Mo Gilligan', 'Roman Kemp', 'The show came from Manchester.', 'brits-host'],
+  ['Who played 12 nights at Wembley Stadium in the summer?', 'Harry Styles', 'Coldplay', 'Taylor Swift', 'Oasis', 'That beat Coldplay’s run of 10.', 'styles'],
+  ['Which K-pop group came back in March with the album Arirang?', 'BTS', 'Stray Kids', 'Seventeen', 'Blackpink', 'It went to number one in America.', 'bts'],
+  ['Which Australian star came fourth at Eurovision, then reached the Strictly final?', 'Delta Goodrem', 'Kylie Minogue', 'Dannii Minogue', 'Natalie Imbruglia', 'She sang “Eclipse” in Vienna.', 'delta'],
   ['Which 2000s film got a hit sequel in 2026?', 'The Devil Wears Prada', 'Mean Girls', 'Bridget Jones’s Diary', 'Love Actually', 'The sequel came out 20 years after the original.', 'prada'],
 ];
 
@@ -197,10 +206,14 @@ const closest = [
   ['How many million US viewers watched the Super Bowl halftime show?', 128.2, '', ' million', 'Bad Bunny headlined.', 'sbht'],
   ['In which minute was the World Cup final’s winning goal scored?', 106, '', 'th minute', 'Ferran Torres scored it in extra time.', 'wc-goal'],
   ['How long is the Bayeux Tapestry?', 70, '', ' metres', 'It went on show at the British Museum in September.', 'bayeux'],
+  ['How many countries took part in Eurovision 2026?', 35, '', ' countries', '25 of them made the grand final.', 'c-ctry'],
+  ['How tall is the Sagrada Família’s newest and tallest tower?', 172.5, '', ' metres', 'It makes it the tallest church in the world.', 'p16'],
+  ['How many World Cup goals has Kylian Mbappé now scored in his career?', 22, '', ' goals', 'That’s a men’s World Cup record.', 'wc-boot'],
+  ['How many medals did Norway win at the Winter Olympics?', 41, '', ' medals', '18 of them were gold.', 'p8'],
   ['How many miles did Artemis II travel in total?', 695081, '', ' miles', 'That was a 10-day trip around the Moon and back.', 'c-artemis'],
 ];
 
-// Round 6. No right answer: teams guess how the room splits.  [question, option A, option B]
+// Round 7. No right answer: teams guess how the room splits.  [question, option A, option B]
 const room = [
   ['New Year’s Eve: which would you choose?', 'Big night out', 'Sofa and snacks'],
   ['You can have one. Which is it?', 'Relive 2026', 'Skip to 2028'],
@@ -220,7 +233,7 @@ const room = [
   ['Pick a superpower for 2027', 'Invisibility', 'Teleporting'],
 ];
 
-// Round 7. True or false.  [statement, true/false, k]
+// Round 8. True or false.  [statement, true/false, k]
 const potato = [
   ['The 2026 World Cup had 48 teams', true, 'p1'],
   ['The World Cup final was played in Los Angeles', false, 'p2'],
@@ -284,7 +297,7 @@ const potato = [
   ['London’s New Year fireworks go off by the London Eye', true, 'p30'],
 ];
 
-// Round 8. Teams see the topic, bet, then answer.  [topic, question, right, wrong x3, note, k]
+// Round 9. Teams see the topic, bet, then answer.  [topic, question, right, wrong x3, note, k]
 const allin = [
   ['Space', 'Which Apollo mission’s distance record did Artemis II break?', 'Apollo 13', 'Apollo 8', 'Apollo 11', 'Apollo 17', 'That record had stood since 1970.', 'a1'],
   ['The World Cup final', 'Who scored the winning goal?', 'Ferran Torres', 'Lamine Yamal', 'Mikel Merino', 'Nico Williams', 'He scored in the 106th minute.', 'wc-goal'],
@@ -299,7 +312,40 @@ const allin = [
   ['Children’s books', 'Which character turned 100 in 2026?', 'Winnie-the-Pooh', 'Peter Rabbit', 'Paddington', 'The Very Hungry Caterpillar', 'The first book came out in 1926.', 'a8'],
   ['Technology', 'Which big birthday did Apple celebrate in April?', '50', '40', '45', '60', 'The company began on 1 April 1976.', 'apple'],
   ['Winter Olympics firsts', 'Which country won its first ever Winter Olympic medal, and it was gold?', 'Brazil', 'Jamaica', 'India', 'Mexico', 'Lucas Pinheiro Braathen won the giant slalom.', 'a9'],
+  ['Formula 1', 'Which team does the world champion drive for?', 'Mercedes', 'Ferrari', 'McLaren', 'Red Bull', 'Mercedes won the team title too.', 'f1'],
+  ['The London Marathon', 'Which country is record-breaker Sabastian Sawe from?', 'Kenya', 'Ethiopia', 'Uganda', 'Eritrea', 'He was the first to run an official marathon in under two hours.', 'marathon'],
+  ['The Commonwealth Games', 'How many sports were on the programme in Glasgow?', '10', '8', '15', '19', 'It was a slimmed-down Games.', 'p13'],
+  ['Astronauts', 'Artemis II carried three Americans and one astronaut from where?', 'Canada', 'Japan', 'Italy', 'The UK', 'Jeremy Hansen is from Canada.', 'a11'],
+  ['European football', 'Which city hosted the men’s Champions League final?', 'Budapest', 'Munich', 'Istanbul', 'London', 'PSG beat Arsenal there on penalties.', 'a12'],
   ['The BRIT Awards', 'Who won Group of the Year?', 'Wolf Alice', 'Pulp', 'Wet Leg', 'The Last Dinner Party', 'The ceremony was in Manchester.', 'a10'],
 ];
 
-module.exports = { year, rare, events, steal, closest, room, potato, allin };
+// Round 6. Snap! Pictures appear one at a time; buzz on the right one.
+// [question, right picture, five wrong pictures, note, k]
+// Pictures: flag:xx = a flag, map:xx = a country outline, pic:name = a built-in drawing.
+// To use your own, put photo.jpg in public/pics and write 'photo.jpg|Name to show'.
+const snap = [
+  ['Buzz for the flag of the men’s World Cup winners', 'flag:es', ['flag:co', 'flag:ec', 'flag:ro', 'flag:pt', 'flag:be'], 'Spain beat Argentina 1–0.', 'wc-win'],
+  ['Buzz for the flag of the men’s World Cup runners-up', 'flag:ar', ['flag:uy', 'flag:gt', 'flag:hn', 'flag:gr', 'flag:sv'], 'Argentina lost to Spain in extra time.', 'wc-win'],
+  ['Buzz for the flag of the country that won Eurovision', 'flag:bg', ['flag:hu', 'flag:it', 'flag:ro', 'flag:nl', 'flag:ir'], 'Dara won it for Bulgaria.', 'euro'],
+  ['Buzz for the flag that topped the Winter Olympics medal table', 'flag:no', ['flag:is', 'flag:se', 'flag:fi', 'flag:dk', 'flag:gb'], 'Norway won 18 golds.', 'p8'],
+  ['Buzz for the home flag of the first man to run an official marathon in under two hours', 'flag:ke', ['flag:et', 'flag:ug', 'flag:mw', 'flag:za', 'flag:tz'], 'Sabastian Sawe is from Kenya.', 'marathon'],
+  ['Buzz for the home flag of the new Formula 1 world champion', 'flag:it', ['flag:ie', 'flag:mx', 'flag:hu', 'flag:fr', 'flag:bg'], 'Kimi Antonelli is from Italy.', 'f1'],
+  ['Buzz for the home flag of the Wimbledon women’s champion', 'flag:cz', ['flag:pl', 'flag:sk', 'flag:si', 'flag:ph', 'flag:rs'], 'Linda Noskova is from Czechia.', 'wim-w'],
+  ['Buzz for the first South American country to win a Winter Olympic medal', 'flag:br', ['flag:ar', 'flag:co', 'flag:cl', 'flag:pe', 'flag:py'], 'Brazil won gold in the giant slalom.', 'a9'],
+  ['Buzz for the country that played at its first ever World Cup', 'flag:cw', ['flag:au', 'flag:nz', 'flag:ht', 'flag:pa', 'flag:gh'], 'Curaçao is the smallest nation ever to qualify.', 'a3'],
+  ['Buzz for the home flag of Super Bowl halftime star Bad Bunny', 'flag:pr', ['flag:cu', 'flag:cl', 'flag:us', 'flag:pa', 'flag:lr'], 'He is from Puerto Rico.', 'sbht'],
+  ['Buzz for the outline of the country that hosted the Winter Olympics', 'map:it', ['map:gr', 'map:hr', 'map:jp', 'map:nz', 'map:gb'], 'Italy hosted in Milan and Cortina.', 'wo-host'],
+  ['Buzz for the outline of the island that saw August’s total eclipse', 'map:is', ['map:ie', 'map:cu', 'map:lk', 'map:mg', 'map:jm'], 'Iceland’s last one was in 1954.', 'eclipse'],
+  ['Buzz for the outline of the country that hosted Eurovision', 'map:at', ['map:ch', 'map:cz', 'map:hu', 'map:de', 'map:pl'], 'Austria hosted it in Vienna.', 'a2'],
+  ['Buzz for the animal that was the Commonwealth Games mascot', 'pic:unicorn', ['pic:horse-face', 'pic:ox', 'pic:deer', 'pic:ram', 'pic:lion'], 'Finnie was a unicorn with a traffic cone for a horn.', 'cg-mascot'],
+  ['Buzz for 2026’s animal in the Chinese zodiac', 'pic:horse', ['pic:ox', 'pic:tiger', 'pic:rabbit', 'pic:dragon', 'pic:snake'], '2026 was the Year of the Horse.', 'p26'],
+  ['Buzz for 2027’s animal in the Chinese zodiac', 'pic:goat', ['pic:monkey', 'pic:rooster', 'pic:pig', 'pic:rat', 'pic:dog'], '2027 is the Year of the Goat.', 'p26'],
+  ['In Spain, people eat 12 of these at midnight on New Year’s Eve', 'pic:grapes', ['pic:cherries', 'pic:strawberry', 'pic:olive', 'pic:blueberries', 'pic:tangerine'], 'It’s one for each chime.', 'p23'],
+  ['A famous storybook character turned 100 this year. Buzz for his animal', 'pic:bear', ['pic:rabbit', 'pic:fox', 'pic:duck', 'pic:mouse', 'pic:frog'], 'Winnie-the-Pooh was published in 1926.', 'a8'],
+  ['Buzz for the thing you slide in the sport of curling', 'pic:curling-stone', ['pic:ice-skate', 'pic:sled', 'pic:skis', 'pic:ice-hockey', 'pic:snowboarder'], 'It’s a stone, made of granite.', 'n1'],
+  ['Buzz for what the Artemis II crew flew around in April', 'pic:full-moon', ['pic:ringed-planet', 'pic:sun', 'pic:globe-showing-europe-africa', 'pic:star', 'pic:comet'], 'They looped around the Moon and came home.', 'artemis'],
+  ['“Big Ben” is really the name of one of these', 'pic:bell', ['pic:mantelpiece-clock', 'pic:watch', 'pic:classical-building', 'pic:crown', 'pic:hourglass-done'], 'It’s the bell inside the clock tower.', 'p17'],
+];
+
+module.exports = { snap, year, rare, events, steal, closest, room, potato, allin };

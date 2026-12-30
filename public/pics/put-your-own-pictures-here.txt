@@ -1,0 +1,1 @@
+Add photo.jpg here, then use 'photo.jpg|Name to show' in the Snap! section of questions.js.

@@ -37,11 +37,14 @@ setInterval(() => { if (es && Date.now() - seen > 25000) connect(); }, 4000);
 setInterval(() => { if (G) api({ op: 'peek', code: G.code }); }, 240000); // keeps free hosting awake
 document.addEventListener('click', () => { ac ||= new (window.AudioContext || webkitAudioContext)(); ac.resume(); });
 function noises(w) {
+  if (S.pics) S.pics.forEach(p => { const i = new Image(); i.src = pic(p).src; });
+  if (w && S.show && (!w.show || w.show.n !== S.show.n)) snd.lock();
+  if (w && S.out && w.out && S.out.length > w.out.length) snd.bad();
   if (!w) return; const n = S.phase === 'lobby' ? S.players.length > w.players.length && 'join' : null; if (n) snd.join();
   const done = x => x.players.filter(p => p.done).length + x.teams.filter(t => t.locked).length; if (w.v === S.v && done(S) > done(w)) snd.lock();
   if (S.phase === 'fuse' && w.phase === 'fuse' && S.hot.n !== w.hot.n) snd[S.hot.flash === 'wrong' ? 'bad' : 'pass']();
   if (w.v === S.v) return;
-  if (S.phase === 'intro') snd.intro(); else if (S.phase === 'answer' || S.phase === 'vote') snd.go(); else if (S.phase === 'podium') { snd.win(); confetti(400); }
+  if (S.phase === 'intro') snd.intro(); else if (S.phase === 'answer' || S.phase === 'vote') snd.go(); else if (S.phase === 'podium') { snd.win(); confetti(400); } else if (S.phase === 'players') { snd.intro(); confetti(150); }
   else if (S.phase === 'reveal') { if (S.round.type === 'potato') snd.boom(); else if (S.r.victim !== undefined) snd.rob(); else { snd.reveal(); } if (S.r.rows && S.r.rows.some && S.r.rows.some(r => r.exact)) confetti(120); }
 }
 
@@ -51,6 +54,10 @@ const h2 = t => `<h2 class="${t.length > 62 ? 'long' : ''}">${esc(t)}</h2>`;
 const letters = (t, start) => { let k = 0; return esc(t).length ? [...t].map(c => `<span class="ch" style="animation-delay:${(start + k++ * .16).toFixed(2)}s">${esc(c)}</span>`).join('') : ''; };
 function cards(o) { return `<div class="grid4" style="text-align:left;width:100%">${S.q.opts.map((t, i) => { const w = o.who ? o.who(i) : ''; return `<div class="card ${o.correct === undefined ? '' : o.correct === i ? 'yes' : 'no'}"><span class="d c${i}">${L[i]}</span><span class="t">${o.slow ? letters(t, 1.6) : esc(t)}</span><span class="w">${w}</span></div>`; }).join('')}</div>`; }
 const SPUD = '<svg class="spud" viewBox="0 0 220 220" aria-hidden="true"><path d="M128 44c8-20 26-26 40-22" fill="none" stroke="#fffaf0" stroke-width="7" stroke-linecap="round"/><path d="M168 6l5 11 12-3-7 10 9 9-12 0-3 12-6-11-12 4 7-10-9-8 12-1z" fill="#ffdc3d"/><path class="skin" d="M112 42c44-6 84 24 86 70 2 48-34 92-86 94-50 2-92-26-94-76-2-44 40-81 94-88z" fill="#c98a4b"/><g fill="#15121f"><ellipse cx="82" cy="112" rx="8" ry="13"/><ellipse cx="136" cy="108" rx="8" ry="13"/><ellipse cx="110" cy="150" rx="14" ry="17"/></g><g fill="#15121f" opacity=".22"><ellipse cx="50" cy="146" rx="7" ry="4"/><ellipse cx="170" cy="140" rx="6" ry="4"/><ellipse cx="112" cy="68" rx="7" ry="4"/></g></svg>';
+const NAMES = new Intl.DisplayNames('en-GB', { type: 'region' }), SPECIAL = { 'horse-face': 'Horse', 'full-moon': 'The Moon', 'curling-stone': 'Curling stone' };
+const svg = n => 'data:image/svg+xml,' + encodeURIComponent(PICS[n] || '');
+function pic(p) { const [ref, own] = p.split('|'), [k, v] = ref.split(':'); if (!v) return { src: 'pics/' + encodeURIComponent(ref), name: own || '', cls: 'own' }; return k === 'pic' ? { src: svg(v), name: SPECIAL[v] || v[0].toUpperCase() + v.slice(1), cls: 'art' } : { src: svg(k + '-' + v), name: NAMES.of(v.toUpperCase()), cls: k }; }
+const img = p => `<div class="snap ${pic(p).cls}"><img src="${esc(pic(p).src)}" alt=""></div>`;
 const day = s => new Date(s + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 const TIER = ['Obvious', 'Fair', 'Good find', 'Rare', 'Ultra rare'];
 function joinUrl() { const local = /^(localhost|127\.|\[::1)/.test(location.hostname); return (local && G.lan ? G.lan : location.origin) + '/?r=' + S.code; }
@@ -62,7 +69,8 @@ function main() {
       <div class="cols">${S.teams.map(t => `<div class="t${t.id}"><b>${esc(t.name)}</b>${S.players.filter(p => p.team === t.id).map(p => `<button data-h="${p.id}" title="Make host">${p.av} ${esc(p.name)}${p.id === S.host ? ' <small>(host)</small>' : ''}</button>`).join('') || '<small>Nobody yet</small>'}</div>`).join('')}</div>
       <p style="margin-top:1.4rem">${n ? `${esc(pl(S.host).name)} is the host and starts the game from their phone.` : 'The first person to join is the host.'}</p></div></div>`;
   }
-  if (ph === 'intro') return `<p class="d" style="font-size:2.4rem">Round ${r.i + 1} of ${r.of}</p><h1>${esc(r.title)}</h1><ul class="how">${r.how.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p>${r.huddle ? `<span class="pill">Captains: ${S.teams.filter(t => t.cap).map(t => esc(pl(t.cap).av + ' ' + pl(t.cap).name)).join(', ')}</span>` : '<span class="pill">Everyone answers</span>'}</p>`;
+  if (ph === 'intro') return `<p class="d" style="font-size:2.4rem">Round ${r.i + 1} of ${r.of}</p><h1 style="font-size:6rem">${esc(r.title)}</h1><div class="rules"><ul class="how">${r.how.map(x => `<li>${esc(x)}</li>`).join('')}<li class="time">${esc(r.time)}</li></ul><table class="pts"><caption>Points${r.huddle ? ' for your team' : ''}</caption>${r.pts.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="num ${/^−|lose/.test(b) ? 'minus' : ''}">${esc(b)}</td></tr>`).join('')}</table></div><p>${r.huddle ? `<span class="pill">Captains: ${S.teams.filter(t => t.cap).map(t => esc(pl(t.cap).av + ' ' + pl(t.cap).name)).join(', ')}</span>` : '<span class="pill">Everyone answers</span>'}</p>`;
+  if (ph === 'snap') return `${h2(q.text)}${img(S.show.pic)}`;
   if (ph === 'read') return `${q.topic ? `<p class="pill">${esc(q.topic)}</p>` : ''}${h2(q.text)}`;
   if (ph === 'ready') return `${SPUD}<h2>Who gets the potato first?</h2>`;
   if (ph === 'vote' || ph === 'guess') return `${h2(q.text)}<div class="vs" style="width:100%"><div class="d c0">${esc(q.opts[0])}</div><div class="d c1">${esc(q.opts[1])}</div></div><p class="note">${ph === 'vote' ? 'Pick your own answer in secret.' : `Now guess as a team: how many of the ${S.voters} people chose “${esc(q.opts[0])}”?`}</p>`;
@@ -79,15 +87,20 @@ function main() {
   if (ph === 'reveal') return reveal(r, q, S.r, type);
   if (ph === 'board') { const s = [...S.teams].filter(t => t.n).sort((a, b) => b.score - a.score); return `<h2>Scores after ${esc(r.title)}</h2><div class="rows" style="width:80%;text-align:left">${s.map((t, i) => `<div class="row t${t.id}" style="animation-delay:${(s.length - i) * .35}s"><span>${esc(t.name)}</span><span>${sgn(t.rgain)} this round</span><span class="d num">${fmt(t.score)}</span></div>`).join('')}</div>${r.next ? `<p class="note">Next up: ${esc(r.next)}</p>` : ''}`; }
   if (ph === 'podium') {
-    const s = [...S.teams].filter(t => t.n).sort((a, b) => b.score - a.score), top = [...S.players].sort((a, b) => b.pts - a.pts)[0], tie = s[1] && s[1].score === s[0].score, H = [100, 72, 52];
-    return `<h1>${tie ? 'It’s a tie!' : esc(s[0].name) + (/s$/i.test(s[0].name) ? ' win!' : ' wins!')}</h1><div class="pod" style="width:84%">${[1, 0, 2].map(i => s[i] ? `<div class="t${s[i].id}" style="height:${H[s.filter(x => x.score > s[i].score).length]}%;animation-delay:${(2 - i) * .5}s"><span class="d num">${fmt(s[i].score)}</span><br>${esc(s[i].name)}<br>${S.players.filter(p => p.team === s[i].id).map(p => p.av).join(' ')}</div>` : '<span></span>').join('')}</div>${top && top.pts ? `<p class="note">Star player: ${esc(top.av + ' ' + top.name)}, who earned ${fmt(top.pts)} points</p>` : ''}`;
+    const s = [...S.teams].filter(t => t.n).sort((a, b) => b.score - a.score), tie = s[1] && s[1].score === s[0].score, H = [100, 72, 52];
+    return `<h1>${tie ? 'It’s a tie!' : esc(s[0].name) + (/s$/i.test(s[0].name) ? ' win!' : ' wins!')}</h1><div class="pod" style="width:84%">${[1, 0, 2].map(i => s[i] ? `<div class="t${s[i].id}" style="height:${H[s.filter(x => x.score > s[i].score).length]}%;animation-delay:${(2 - i) * .5}s"><span class="d num">${fmt(s[i].score)}</span><br>${esc(s[i].name)}<br>${S.players.filter(p => p.team === s[i].id).map(p => p.av).join(' ')}</div>` : '<span></span>').join('')}</div>`;
+  }
+  if (ph === 'players') {
+    const s = [...S.players].sort((a, b) => b.pts - a.pts), avg = k => s.reduce((n, p) => n + Math.max(0, (p.by || {})[k] || 0), 0) / s.length || 1, best = p => Object.entries(p.by || {}).sort((a, b) => b[1] / avg(b[0]) - a[1] / avg(a[0]))[0];
+    return `<h2>Player rankings</h2><div class="ranks" style="grid-template-rows:repeat(${Math.ceil(s.length / 2)},auto)">${s.map((p, i) => { const b = best(p), n = s.filter(x => x.pts > p.pts).length + 1; return `<div class="t${p.team}" style="animation-delay:${((s.length - i) * .3).toFixed(1)}s"><span class="d">${n}</span><span class="nm">${esc(p.av + ' ' + p.name)}<small>${b && b[1] > 0 ? 'Best at ' + esc(S.titles[b[0]]) : 'Here for the snacks'}</small></span><span class="d num">${fmt(p.pts)}</span></div>`; }).join('')}</div><p class="note">In team rounds, your own idea scores as if your team had locked it in.</p>`;
   }
   return '';
 }
 function reveal(r, q, x, type) {
   const note = x.note ? `<p class="note">${esc(x.note)}</p>` : '', who = i => S.players.filter(p => x.picks && x.picks[p.id] === i).map(p => p.av).join('');
   if (type === 'year') return h2(q.text) + cards({ correct: x.correct, who }) + note;
-  if (type === 'steal') return h2(q.text) + cards({ correct: x.correct, who }) + (x.victim !== undefined ? `<p class="note"><span class="pill">${esc(pl(x.thief).name)} stole ${fmt(x.amt)} from ${esc(T(x.victim).name)}</span></p>` : note);
+  if (type === 'steal') return h2(q.text) + cards({ correct: x.correct, who }) + (x.victim !== undefined ? `<p class="note"><span class="pill">${esc(pl(x.thief).name)} stole ${fmt(x.amt)} from ${esc(T(x.victim).name)}</span></p>` : x.broke ? `<p class="note"><span class="pill">${esc(pl(x.thief).name)} was fastest, but there are no points to steal</span></p>` : note);
+  if (type === 'snap') return `${h2(q.text)}${img(x.pic)}<p class="note">${x.pid ? `<span class="pill t${pl(x.pid).team}">${esc(pl(x.pid).av + ' ' + pl(x.pid).name)} got it!</span> ` : 'Nobody got it. '}${esc(x.note || pic(x.pic).name)}</p>`;
   if (type === 'allin') return h2(q.text) + cards({ correct: x.correct, who: i => x.rows.filter(w => w.v === i).map(w => `<span class="pill t${w.tid}" style="font-size:1.4rem;letter-spacing:0">${esc(T(w.tid).name)}</span>`).join(' ') }) + note;
   if (type === 'rare') return `${h2(q.text)}<div class="finds" style="width:100%;text-align:left">${x.list.map((a, i) => { const p = pl(a.pid); return `<div class="t${p.team} ${a.ok ? '' : 'bad'}" style="animation-delay:${i * .12}s">${a.text ? esc(a.text) : 'No answer'}${a.ok ? `, ${fmt(a.pts)}` : ''}<small>${esc(p.av + ' ' + p.name)}: ${a.ok ? (a.allowed ? 'allowed by the host' : TIER[a.tier] + (a.dup ? ', but matched' : '')) : a.text ? 'not on the list' : 'out of time'}</small></div>`; }).join('')}</div>${x.unsaid.length ? `<p class="note">Rare ones you missed: ${x.unsaid.map(esc).join(', ')}</p>` : ''}`;
   if (type === 'order') return `<h2>Here’s the right order</h2><div class="tl" style="text-align:left;width:100%">${x.right.map((k, i) => `<div style="animation-delay:${i * .5}s"><span class="d">${day(x.dates[i])}</span>${esc(q.items[k])}</div>`).join('')}</div>`;
@@ -97,15 +110,15 @@ function reveal(r, q, x, type) {
 }
 function foot() {
   const open = ['answer', 'vote', 'guess', 'bet'].includes(S.phase), hud = S.phase === 'bet' || S.phase === 'guess' || (S.phase === 'answer' && ['order', 'closest', 'allin'].includes(S.round.type)), bets = S.phase !== 'bet' && S.bets;
-  return S.teams.filter(t => t.n).map(t => `<div class="team t${t.id} ${S.phase === 'reveal' && S.r.victim === t.id ? 'robbed' : ''}"><span class="nm">${esc(t.name)}</span><span class="d sc num">${fmt(t.score)}${S.phase === 'reveal' && t.gain ? `<span class="g num">${sgn(t.gain)}</span>` : bets && bets[t.id] ? `<span class="g num">bet ${fmt(bets[t.id].stake)}</span>` : ''}</span><span class="pl">${hud && t.locked ? '<em>Locked in</em>' : S.players.filter(p => p.team === t.id).map(p => `<span class="${hud && p.id === t.cap ? 'cap ' : ''}${!p.on ? 'off' : !open || p.done ? 'done' : ''} ${open ? '' : 'all'}">${p.av}</span>`).join('')}</span></div>`).join('');
+  return S.teams.filter(t => t.n).map(t => `<div class="team t${t.id} ${S.phase === 'reveal' && S.r.victim === t.id ? 'robbed' : ''}"><span class="nm">${esc(t.name)}</span><span class="d sc num">${fmt(t.score)}${S.phase === 'reveal' && t.gain ? `<span class="g num">${sgn(t.gain)}</span>` : bets && bets[t.id] ? `<span class="g num">bet ${fmt(bets[t.id].stake)}</span>` : ''}</span><span class="pl">${hud && t.locked ? '<em>Locked in</em>' : S.players.filter(p => p.team === t.id).map(p => `<span class="${hud && p.id === t.cap ? 'cap ' : ''}${!p.on || (S.out && S.out.includes(p.id)) ? 'off' : !open || p.done ? 'done' : ''} ${open ? '' : 'all'}">${p.av}</span>`).join('')}</span></div>`).join('');
 }
 function render() {
-  const r = S.round, ph = S.phase, big = ['lobby', 'intro', 'board', 'podium'].includes(ph);
-  document.body.className = r && ph !== 'podium' && ph !== 'lobby' ? 'r-' + r.type : ''; $('rays').hidden = !big; $('foot').hidden = big; $('bar').hidden = !S.total || ph === 'read' || ph === 'ready';
+  const r = S.round, ph = S.phase, big = ['lobby', 'intro', 'board', 'podium', 'players'].includes(ph);
+  document.body.className = r && !['podium', 'players', 'lobby'].includes(ph) ? 'r-' + r.type : ''; $('rays').hidden = !big; $('foot').hidden = big; $('bar').hidden = !S.total || ph === 'read' || ph === 'ready';
   put('head', big ? `<span id="nye"></span>` : `<span class="d" style="font-size:2.2rem">${esc(r.title)}</span><span>${r.type === 'potato' ? 'Potato' : 'Question'} ${r.qi + 1} of ${r.qn}</span><span class="sp"></span><span class="d clock num" id="clock"></span>`);
   const m = main(); if (lastV !== S.v) { last.main = null; lastV = S.v; } if (put('main', m) && ph === 'fuse') $('spud').innerHTML = SPUD.replace('class="skin"', `class="skin" style="animation-delay:-${(Date.now() - since) / 1000}s"`);
   if (!big) put('foot', foot());
-  const lab = { lobby: S.players.length ? 'Start' : '', intro: 'Start round', reveal: 'Next', board: 'Next round', podium: 'Play again' }[ph]; $('next').hidden = !lab; $('next').textContent = lab || '';
+  const lab = { lobby: S.players.length ? 'Start' : '', intro: 'Start round', reveal: 'Next', board: 'Next round', podium: 'Player rankings', players: 'Play again' }[ph]; $('next').hidden = !lab; $('next').textContent = lab || '';
 }
 const hostDo = () => { if (!S) return; const d = S.phase === 'lobby' ? 'start' : 'next'; if (d === 'start' && !S.players.length) return; api({ op: 'tv', code: G.code, key: G.key, do: d, v: S.v }); };
 $('next').onclick = e => { e.currentTarget.blur(); hostDo(); };

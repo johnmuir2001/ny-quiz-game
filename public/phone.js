@@ -87,6 +87,8 @@ function body() {
   }
   if (ph === 'pick') return S.r.thief === me.id ? `<h1>You were fastest!</h1><p>Who are you robbing?</p><div class="tpick">${S.r.marks.map(i => `<button class="t${i}" data-val="${i}"><b>${esc(S.teams[i].name)}</b>${fmt(S.teams[i].score)} points</button>`).join('')}</div>` : wait(player(S.r.thief).team === m.team ? 'Your team was fastest!' : 'Hide your points', `${esc(player(S.r.thief).name)} is choosing who to rob.`);
   if (ph === 'fuse') return S.hot.pid === me.id ? `<h2 style="text-align:center">${S.hot.flash === 'wrong' ? 'Wrong! Try this one' : 'You’ve got the potato!'}</h2><p class="d" style="font-size:26px;text-align:center" data-n="${S.hot.n}">${esc(S.hot.text)}</p><div class="tf"><button class="d c2" data-tf="1">True</button><button class="d c1" data-tf="0">False</button></div>` : wait(player(S.hot.pid).team === m.team ? `${esc(player(S.hot.pid).name)} has it! Shout for them` : 'You’re safe', player(S.hot.pid).team === m.team ? 'Help them throw it on.' : 'For now.');
+  if (ph === 'snap') return S.out.includes(me.id) ? wait('Wrong picture!', 'You’re out of this one.') : `<h2 style="text-align:center">${esc(q.text)}</h2><button class="buzz d" data-buzz="1">BUZZ</button>`;
+  if (ph === 'players') { const p = player(me.id), n = S.players.filter(x => x.pts > p.pts).length + 1; return `<div class="mid" style="width:100%"><h1>You came ${ord(n)}</h1><p>You earned ${fmt(p.pts)} points yourself.</p><div class="mates" style="width:100%;text-align:left">${Object.entries(p.by || {}).map(([k, v]) => `<div><span>${esc(S.titles[k])}</span><b class="num">${fmt(v)}</b></div>`).join('')}</div></div>`; }
   if (ph === 'reveal') return result();
   if (ph === 'board' || ph === 'podium') {
     const rank = S.teams.filter(x => x.score > t.score).length + 1;
@@ -96,10 +98,11 @@ function body() {
 }
 function result() {
   const m = S.me, t = S.teams[m.team], r = S.r, type = S.round.type, mine = player(me.id), g = t.gain;
-  const line = `<p>Your team ${g < 0 ? 'lost' : 'got'} ${fmt(Math.abs(g))} points.</p>`;
+  const line = g ? `<p>Your team ${g < 0 ? 'lost' : 'got'} ${fmt(Math.abs(g))} points.</p>` : '<p>No points for your team this time.</p>';
   let h, p = '';
   if (type === 'year') { const v = (r.picks || {})[me.id]; h = v === undefined ? 'Too slow' : v === r.correct ? 'Correct!' : 'Not this time'; if (mine.gain) p = `<p>You scored ${fmt(mine.gain)}.</p>`; }
-  if (type === 'steal') { const v = (r.picks || {})[me.id]; h = r.victim === m.team ? 'You’ve been robbed!' : r.thief === me.id && r.amt ? `You stole ${fmt(r.amt)}!` : v === undefined ? 'Too slow' : v === r.correct ? 'Correct!' : 'Not this time'; }
+  if (type === 'steal') { const v = (r.picks || {})[me.id]; h = r.victim === m.team ? 'You’ve been robbed!' : r.thief === me.id && r.amt ? `You stole ${fmt(r.amt)}!` : r.amt && player(r.thief).team === m.team ? `${esc(player(r.thief).name)} stole ${fmt(r.amt)}!` : r.thief && r.thief !== me.id ? 'Beaten to it' : v === undefined ? 'Too slow' : v === r.correct ? 'Correct!' : 'Not this time'; }
+  if (type === 'snap') { h = r.pid === me.id ? 'You got it!' : r.pid && player(r.pid).team === m.team ? `${esc(player(r.pid).name)} got it!` : r.pid ? 'Beaten to it' : 'Nobody got it'; }
   if (type === 'rare') {
     const x = r.list.find(x => x.pid === me.id) || {}; h = x.ok ? `+${fmt(x.pts)}` : 'No points'; p = `<p>${x.ok ? (x.dup ? 'Someone matched you, so it’s worth half.' : esc(x.text) + (x.tier >= 3 ? ' is a brilliant find.' : ' was a good one.')) : x.text ? `“${esc(x.text)}” isn’t on our list.` : 'You didn’t send an answer.'}</p>`;
     const no = S.host === me.id ? r.list.filter(x => !x.ok && x.text) : []; if (no.length) p += `<div class="mates" style="width:100%"><p>Host: allow a missed answer?</p>${no.map(x => `<div><span>${esc(player(x.pid).name)}: ${esc(x.text)}</span><button data-allow="${x.pid}">Allow</button></div>`).join('')}</div>`;
@@ -128,8 +131,8 @@ function render() {
     wire(); if (S.phase === 'fuse' && S.hot.pid === me.id) vib(120); if (!same) scrollTo(0, 0);
   }
   if ($('mates')) put('mates', side());
-  const lab = { lobby: 'Start the quiz', intro: 'Start round', reveal: S.round && S.round.qi + 1 >= S.round.qn ? (S.round.i + 1 >= S.round.of ? 'Show the winners' : 'Show scores') : 'Next question', board: 'Next round', podium: 'Play again' }[S.phase];
-  put('hostbar', h ? `<div class="hostbar"><button class="btn" data-host="${S.phase === 'lobby' ? 'start' : 'next'}">${lab || 'End early'}</button>${['lobby', 'board', 'podium'].includes(S.phase) ? '' : '<button class="btn lite" data-host="skip">Skip round</button>'}</div>` : '');
+  const lab = { lobby: 'Start the quiz', intro: 'Start round', reveal: S.round && S.round.qi + 1 >= S.round.qn ? (S.round.i + 1 >= S.round.of ? 'Show the winners' : 'Show scores') : 'Next question', board: 'Next round', podium: 'Show player rankings', players: 'Play again' }[S.phase];
+  put('hostbar', h ? `<div class="hostbar"><button class="btn" data-host="${S.phase === 'lobby' ? 'start' : 'next'}">${lab || 'End early'}</button>${['lobby', 'board', 'podium', 'players'].includes(S.phase) ? '' : '<button class="btn lite" data-host="skip">Skip round</button>'}</div>` : '');
 }
 function echo() { const n = parse($('numb').value); $('echo').textContent = n === null ? '' : S.q.pre + fmt(n) + S.q.post; }
 const parse = s => { const x = s.replace(/[,\s£$]/g, ''); return x && isFinite(x) ? +x : null; };
@@ -143,6 +146,7 @@ function wire() {
 }
 async function onTap(e) {
   const b = e.target.closest('button'); if (!b || !S) return; const d = b.dataset;
+  if (d.buzz) { vib(60); b.disabled = true; const r = await act(true); if (r.wrong) vib([60, 40, 60]); return; }
   const pick = d.a ?? d.val; if (pick !== undefined && isHuddle() && S.me.captain) { loc.sel = +pick; vib(20); return render(); }
   if (d.do === 'lock') return act(loc.sel);
   if (d.a !== undefined) { vib(20); return act(+d.a); }
