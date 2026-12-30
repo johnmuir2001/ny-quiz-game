@@ -17,7 +17,7 @@ const ROUNDS = [
 ];
 const SECS = { read: 4, year: 20, rare: 45, order: 60, steal: 22, pick: 15, closest: 45, vote: 15, guess: 35, bet: 25, allin: 30 };
 const AV = ['🦊', '🐙', '🦄', '🐸', '🦁', '🐼', '🐧', '🦖', '🐝', '🦩', '🐨', '🦉', '🍕', '🚀', '🪩', '🎩'];
-const TEAMS = ['Team Pink', 'Team Blue', 'Team Lime'];
+const TEAMS = ['The Aggies', 'The Griffs', 'The Ducks'];
 
 const rooms = new Map();
 const rnd = n => crypto.randomInt(n);
