@@ -105,6 +105,7 @@ function result() {
   if (type === 'snap') { h = r.pid === me.id ? 'You got it!' : r.pid && player(r.pid).team === m.team ? `${esc(player(r.pid).name)} got it!` : r.pid ? 'Beaten to it' : 'Nobody got it'; }
   if (type === 'rare') {
     const x = r.list.find(x => x.pid === me.id) || {}; h = x.ok ? `+${fmt(x.pts)}` : 'No points'; p = `<p>${x.ok ? (x.dup ? 'Someone matched you, so it’s worth half.' : esc(x.text) + (x.tier >= 3 ? ' is a brilliant find.' : ' was a good one.')) : x.text ? `“${esc(x.text)}” isn’t on our list.` : 'You didn’t send an answer.'}</p>`;
+    if (t.n === 1 && x.ok) p += '<p>You’re the only one on your team, so your answer counts twice for the team.</p>';
     const no = S.host === me.id ? r.list.filter(x => !x.ok && x.text) : []; if (no.length) p += `<div class="mates" style="width:100%"><p>Host: allow a missed answer?</p>${no.map(x => `<div><span>${esc(player(x.pid).name)}: ${esc(x.text)}</span><button data-allow="${x.pid}">Allow</button></div>`).join('')}</div>`;
   }
   if (type === 'order') { const x = r.rows[m.team]; h = !x || !x.v ? 'No answer' : x.pts === 1000 ? 'Perfect order!' : x.pts ? 'Partly right' : 'Completely backwards'; }

@@ -88,8 +88,6 @@ details label{display:flex;align-items:center;gap:10px;min-height:44px}details i
 .tl{display:grid;grid-template-columns:repeat(4,1fr);gap:1.2rem}.tl>div{background:var(--paper);color:var(--ink);border-radius:1.1rem;padding:1.4rem;min-height:14rem;font-size:2.1rem;font-weight:800;line-height:1.2;animation:rise .5s both}.tl .d{font-size:2.6rem;display:block;margin-bottom:.8rem}
 @keyframes rise{from{transform:translateY(3rem);opacity:0}}
 .rows{display:grid;gap:1rem}.row{border-radius:1rem;padding:1.1rem 1.8rem;display:grid;grid-template-columns:1.2fr 1.5fr auto;gap:2rem;align-items:center;font-size:2.3rem;font-weight:800;animation:rise .5s both}.row .d{font-size:2.6rem}
-.finds{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem}.finds>div{border-radius:.9rem;padding:.8rem 1.2rem;font-size:1.75rem;font-weight:800;line-height:1.2;animation:rise .45s both;min-height:7rem}.finds small{display:block;font-size:1.35rem;font-weight:700}
-.finds .bad{opacity:.7}.pill.t0{background:var(--t0)}.pill.t1{background:var(--t1)}.pill.t2{background:var(--t2)}.r-potato .hbtn{background:var(--paper);color:var(--ink)}
 .split{display:grid;gap:0;grid-template-columns:var(--s);border-radius:1.2rem;overflow:hidden;color:var(--ink);transition:grid-template-columns 1s}.split>div{padding:1.6rem 2rem;min-height:12rem;min-width:0;font-size:2.2rem;font-weight:800}.split .d{font-size:5rem;display:block}
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem}.vs>div{border-radius:1.2rem;color:var(--ink);padding:3rem 2rem;text-align:center;font-size:3.4rem}
 .spud{width:19rem;height:auto;animation:wob .5s ease-in-out infinite alternate}@keyframes wob{from{transform:rotate(-4deg)}to{transform:rotate(4deg) scale(1.04)}}
@@ -109,3 +107,16 @@ details label{display:flex;align-items:center;gap:10px;min-height:44px}details i
 .ranks{display:grid;grid-auto-flow:column;grid-template-columns:1fr 1fr;gap:.9rem 1.4rem;width:100%;text-align:left}.ranks>div{border-radius:1rem;padding:.8rem 1.6rem;display:grid;grid-template-columns:5.6rem minmax(0,1fr) auto;align-items:center;animation:rise .5s both}
 .ranks .d{font-size:2.7rem}.ranks .nm{font-size:2.1rem;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ranks small{display:block;font-size:1.45rem;font-weight:600}
 .buzz{flex:1;min-height:300px;border-radius:50%;aspect-ratio:1;max-height:min(80vw,400px);width:min(80vw,400px);margin:auto;background:#ff4b3e;color:var(--ink);font-size:56px;box-shadow:0 12px 0 #a81f16;transition:transform .05s,box-shadow .05s}.buzz:active{transform:translateY(10px);box-shadow:0 2px 0 #a81f16}
+
+/* Rare Finds levels */
+.levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1rem;width:100%;text-align:left}.levels>div{background:rgba(0,0,0,.24);border-radius:1.1rem;padding:1rem 1.1rem 1.1rem;display:flex;flex-direction:column;gap:.45rem;min-height:27rem;animation:rise .5s both}
+.levels .d{font-size:1.75rem}.levels .p{font-size:1.6rem;margin-bottom:.3rem}.levels p{font-size:1.6rem;line-height:1.2;overflow-wrap:anywhere}.levels .more{opacity:.8;font-size:1.4rem}
+.hit{border-radius:.7rem;padding:.45rem .8rem;font-size:1.6rem;font-weight:800;line-height:1.15;overflow-wrap:anywhere}.hit small{display:block;font-size:1.25rem;font-weight:600}.hit.tight{padding:.15rem .7rem;font-size:1.35rem;display:flex;justify-content:space-between;gap:.4rem;align-items:center}.hit.tight small{font-size:1.2rem;flex:none}
+.missed{font-size:1.5rem}.tv main:has(.levels){gap:1.1rem;padding-top:.4rem;padding-bottom:.8rem}
+
+/* fastest players and the final countdown */
+.fast{display:flex;gap:1rem;justify-content:center;align-items:center;font-size:2rem;flex-wrap:wrap}.fast small{font-size:1.4rem;font-weight:600;margin-left:.4rem}
+.tv[data-hurry=soon] .clock{font-size:4.2rem;line-height:1;animation:beat 1s infinite}.tv[data-hurry=now] .clock{font-size:4.4rem;line-height:1;background:#ff4b3e;color:var(--ink);border-radius:1rem;padding:0 1.4rem .2rem;text-align:center;animation:beat .5s infinite}
+.tv[data-hurry=now] .bar i{background:#ff4b3e}.tv[data-hurry=now]:after{content:'';position:absolute;inset:0;border:1.1rem solid #ff4b3e;pointer-events:none;z-index:6;animation:edge .5s infinite}
+@keyframes beat{30%{transform:scale(1.12)}}@keyframes edge{50%{opacity:.25}}
+.pill.t0{background:var(--t0)}.pill.t1{background:var(--t1)}.pill.t2{background:var(--t2)}.r-potato .hbtn{background:var(--paper);color:var(--ink)}

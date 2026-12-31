@@ -11,7 +11,7 @@ const SNAP_WIN = 600, SNAP_LOSE = 200, STEAL = 500, BOOM = 600;
 const ROUNDS = [
   { type: 'year', n: 8, title: 'The Year That Was', huddle: false, time: `${SECS.year} seconds per question`, how: ['Everyone answers on their own phone', 'Your team gets its players’ average score'], pts: [['Right answer, straight away', '+1,000'], ['Right answer, last second', '+500'], ['Wrong or no answer', '0']] },
   { type: 'rare', n: 5, title: 'Rare Finds', huddle: false, time: `${SECS.rare} seconds per question`, how: ['Type an answer that fits the question', 'The less obvious it is, the more it scores', 'Your team’s best two answers count'], pts: [['Obvious', '+200'], ['Fair', '+400'], ['Good find', '+600'], ['Rare', '+800'], ['Ultra rare', '+1,000'], ['Same answer as anyone else', 'half'], ['Not on the list', '0']] },
-  { type: 'order', n: 5, title: 'In Order', huddle: true, time: `${SECS.order} seconds per question`, how: ['Put four moments from 2026 in order, earliest first', 'Send ideas to your captain, who locks in the answer'], pts: [['All four in order', '+1,000'], ['Each pair the right way round', '+100'], ['Completely backwards', '0']] },
+  { type: 'order', n: 5, title: 'In Order', huddle: true, time: `${SECS.order} seconds per question`, how: ['Put four moments in order, earliest first', 'Send ideas to your captain, who locks in the answer'], pts: [['All four in order', '+1,000'], ['Each pair the right way round', '+100'], ['Completely backwards', '0']] },
   { type: 'steal', n: 6, title: 'Daylight Robbery', huddle: false, time: `${SECS.steal} seconds per question`, how: ['Read the question on the TV and answer on your phone', 'The first right answer ends the question', 'That player picks a rival team to rob'], pts: [['First right answer', `steal ${STEAL}`], ['Team that gets robbed', `−${STEAL}`], ['Everyone else', '0']] },
   { type: 'closest', n: 5, title: 'Closest Wins', huddle: true, time: `${SECS.closest} seconds per question`, how: ['Every answer is a number', 'Agree on one guess, then your captain locks it in'], pts: [['Exactly right', '+1,300'], ['Closest', '+900'], ['Second closest', '+500'], ['Third closest', '+200'], ['No answer', '0']] },
   { type: 'snap', n: 6, title: 'Snap!', huddle: false, time: `About ${Math.round(SECS.snapStep * 12)} seconds per question`, how: ['Pictures appear on the TV one at a time', 'Buzz when the right one is showing', 'First to buzz wins, but you only get one go'], pts: [['First right buzz', `+${SNAP_WIN}`], ['Wrong buzz', `−${SNAP_LOSE}`], ['No buzz', '0']] },
@@ -56,16 +56,37 @@ function matchRare(def, text) {
 }
 
 // ── choosing questions ──────────────────────────────────────
-function choose(R, list, n, text, key, facts) {
+function choose(R, list, n, text, key, facts, count = {}) {
   let fresh = list.filter(q => !R.used.has(qid(text(q))));
-  const take = src => { const out = []; for (const q of shuffle(src)) { if (out.length >= n) break; const k = key(q); if (k && (facts.has(k) || out.some(o => key(o) === k))) continue; out.push(q); } return out; };
+  // Every topic gets a turn before any topic comes up twice.
+  const weight = t => count[t] || 0;
+  const take = src => {
+    const out = [], left = shuffle(src).filter(q => !(key(q) && facts.has(key(q))));
+    while (out.length < n && left.length) {
+      let best = 0; left.forEach((q, i) => { if (weight(bank.TOPIC.get(q)) < weight(bank.TOPIC.get(left[best]))) best = i; });
+      const q = left.splice(best, 1)[0]; if (key(q) && out.some(o => key(o) === key(q))) continue;
+      const t = bank.TOPIC.get(q); count[t] = (count[t] || 0) + 1; out.push(q);
+    }
+    return out;
+  };
   let out = take(fresh);
-  if (out.length < n) { list.forEach(q => R.used.delete(qid(text(q)))); out.forEach(q => R.used.add(qid(text(q)))); const more = take(list.filter(q => !out.includes(q) && !out.some(o => key(o) === key(q)))); out = out.concat(more).slice(0, n); }
+  if (out.length < n) { list.forEach(q => R.used.delete(qid(text(q)))); out.forEach(q => R.used.add(qid(text(q)))); const more = take(list.filter(q => !out.includes(q) && !out.some(o => key(q) && key(o) === key(q)))); out = out.concat(more).slice(0, n); }
   out.forEach(q => { R.used.add(qid(text(q))); if (key(q)) facts.add(key(q)); });
   return out;
 }
 const mc = (text, right, wrongs, note, topic) => { const o = shuffle([right, ...wrongs]); return { text, opts: o, correct: o.indexOf(right), note, topic }; };
 
+// Sets of your own pictures switch on once all six images are in public/pics.
+function photoQs() {
+  let files = []; try { files = fs.readdirSync(path.join(__dirname, 'public', 'pics')); } catch {}
+  const find = n => files.find(f => f.toLowerCase().replace(/\.(jpe?g|png|webp)$/, '') === n && /\.(jpe?g|png|webp)$/i.test(f)), out = [];
+  for (const set of bank.photoSets) {
+    const refs = Object.fromEntries(Object.entries(set.pics).map(([n, label]) => [n, find(n) && `${find(n)}|${label}`]));
+    if (Object.values(refs).some(x => !x)) continue;
+    for (const [text, right, note, k] of set.qs) { const q = [text, refs[right], Object.keys(refs).filter(n => n !== right).map(n => refs[n]), note, k]; bank.TOPIC.set(q, set.topic); out.push(q); }
+  }
+  return out;
+}
 function plan(R, types) {
   const facts = new Set(), out = {};
   const c4 = q => mc(q[0], q[1], q.slice(2, 5), q[5]);
@@ -73,23 +94,28 @@ function plan(R, types) {
   for (const t of ['allin', 'snap', 'closest', 'steal', 'year', 'rare', 'room', 'order']) {
     const def = ROUNDS.find(r => r.type === t); if (!types.includes(t)) continue;
     if (t === 'allin') out[t] = choose(R, bank.allin, def.n, q => q[1], q => q[7], facts).map(q => mc(q[1], q[2], q.slice(3, 6), q[6], q[0]));
-    if (t === 'snap') out[t] = choose(R, bank.snap, def.n, q => q[0], q => q[4], facts).map(q => ({ text: q[0], right: q[1], pics: [q[1], ...q[2]], note: q[3] }));
+    if (t === 'snap') { // up to half the round uses the host's own pictures, if there are any
+      const count = {}, pick = (l, n) => n > 0 ? choose(R, l, n, q => q[0], q => q[4], facts, count) : [], own = photoQs();
+      const mine = pick(own, Math.min(Math.floor(def.n / 2), own.length));
+      out[t] = shuffle([...mine, ...pick(bank.snap, def.n - mine.length)]).map(q => ({ text: q[0], right: q[1], pics: [q[1], ...q[2]], note: q[3] }));
+    }
     if (t === 'closest') out[t] = choose(R, bank.closest, def.n, q => q[0], q => q[5], facts).map(q => ({ text: q[0], answer: q[1], pre: q[2], post: q[3], note: q[4] }));
     if (t === 'steal' || t === 'year') out[t] = choose(R, bank[t], def.n, q => q[0], q => q[6], facts).map(c4);
     if (t === 'rare') {
-      const y = Math.ceil(def.n / 2);
-      out[t] = shuffle([...choose(R, bank.rare.filter(q => q.y), y, q => q.q, q => q.k, facts), ...choose(R, bank.rare.filter(q => !q.y), def.n - y, q => q.q, q => q.k, facts)]).map(d => ({ text: d.q, def: d }));
+      const y = Math.floor(def.n / 2), count = {};
+      out[t] = shuffle([...choose(R, bank.rare.filter(q => q.y), y, q => q.q, q => q.k, facts, count), ...choose(R, bank.rare.filter(q => !q.y), def.n - y, q => q.q, q => q.k, facts, count)]).map(d => ({ text: d.q, def: d }));
     }
     if (t === 'room') out[t] = choose(R, bank.room, def.n, q => q[0], () => null, facts).map(q => ({ text: q[0], opts: [q[1], q[2]] }));
     if (t === 'order') {
-      const seen = new Map(); // spread events out so none repeats until it has to
-      out[t] = [...Array(def.n)].map(() => {
-        for (let gap = 21; ; gap -= 3) for (let k = 0; k < 40; k++) {
-          const pool = shuffle(bank.events).sort((a, b) => (seen.get(a[0]) || 0) - (seen.get(b[0]) || 0) || 0);
-          const pick = []; for (const e of pool) { if (pick.length === 4) break; if (pick.every(p => Math.abs(new Date(p[1]) - new Date(e[1])) >= gap * 864e5)) pick.push(e); }
+      const seen = new Map(), kinds = shuffle([...Array(def.n)].map((_, i) => i % 2 === 0)); // about half from 2026, half from history
+      out[t] = kinds.map(now => {
+        const src = now ? bank.events : bank.history, gap = now ? 14 : 4 * 365;
+        for (let k = 0; ; k++) {
+          const pool = shuffle(src).sort((a, b) => (seen.get(a[0]) || 0) - (seen.get(b[0]) || 0)), pick = [], per = k < 60 ? 1 : k < 120 ? 2 : 4;
+          for (const e of pool) { if (pick.length === 4) break; const T = bank.TOPIC.get(e); if (pick.filter(p => bank.TOPIC.get(p) === T).length < per && pick.every(p => Math.abs(new Date(p[1]) - new Date(e[1])) >= (k < 200 ? gap : 0) * 864e5)) pick.push(e); }
           if (pick.length < 4) continue;
           pick.forEach(e => seen.set(e[0], (seen.get(e[0]) || 0) + 1));
-          const right = [...pick].sort((a, b) => a[1] < b[1] ? -1 : 1);
+          const right = [...pick].sort((a, b) => new Date(a[1]) - new Date(b[1]));
           let shown = shuffle(pick); while (shown.every((e, i) => e === right[i])) shown = shuffle(pick);
           return { text: 'Which came first?', items: shown.map(e => e[0]), right: right.map(e => shown.indexOf(e)), dates: right.map(e => e[1]) };
         }
@@ -175,7 +201,8 @@ const SCORE = {
       const n = Math.max(ms.length, members(R, t.id).filter(p => R.ans.has(p.id)).length, 1);
       add(R, t.id, Math.round(sum / n / 10) * 10);
     }
-    reveal(R, { correct: q.correct, picks: picksOf(R), note: q.note });
+    const fast = [...R.ans].filter(([, a]) => a.v === q.correct).sort((a, b) => a[1].t - b[1].t).slice(0, 3).map(([pid, a]) => ({ pid, t: a.t }));
+    reveal(R, { correct: q.correct, picks: picksOf(R), note: q.note, fast });
   },
   rare(R) {
     const q = cur(R), count = {}; for (const a of R.ans.values()) count[a.v.name] = (count[a.v.name] || 0) + 1;
@@ -186,8 +213,9 @@ const SCORE = {
       return { pid: p.id, text: a.v.name, tier: a.v.tier, pts, dup, ok: true };
     }).sort((a, b) => b.pts - a.pts);
     R.r = { list }; rareTotals(R);
-    const said = new Set(Object.keys(count)), unsaid = shuffle([...q.def.a[4], ...q.def.a[3]].map(x => x.split('|')[0]).filter(x => !said.has(x))).slice(0, 3);
-    reveal(R, { list, unsaid });
+    // sample answers nobody gave, for each level
+    const levels = q.def.a.map(tier => { const left = shuffle(tier.map(x => x.split('|')[0]).filter(x => !count[x])); return { left: left.slice(0, 6), n: left.length }; });
+    reveal(R, { list, levels });
   },
   order(R) {
     settle(R); const q = cur(R), rows = {};
@@ -201,7 +229,7 @@ const SCORE = {
   },
   steal(R) {
     const q = cur(R), right = [...R.ans].filter(([, a]) => a.v === q.correct).sort((a, b) => a[1].t - b[1].t), picks = picksOf(R);
-    const base = { correct: q.correct, picks, note: q.note }, thief = right.length && R.players.get(right[0][0]);
+    const base = { correct: q.correct, picks, note: q.note, t: right.length ? right[0][1].t : 0 }, thief = right.length && R.players.get(right[0][0]);
     const marks = thief ? activeTeams(R).filter(t => t.id !== thief.team && t.score > 0) : [];
     if (!marks.length) return reveal(R, { ...base, thief: thief ? thief.id : null, broke: !!thief });
     R.r = { ...base, thief: thief.id, marks: marks.map(t => t.id) };
@@ -250,7 +278,7 @@ function buzz(R, p) {
   const q = cur(R); if (R.out.has(p.id)) return { ok: false };
   const grace = Date.now() - R.stepAt < 350 / FAST && R.step > 0; // allow for the time a tap takes to arrive
   if (q.seq[R.step] === q.right || (grace && q.seq[R.step - 1] === q.right)) {
-    clearInterval(R.stepper); add(R, p.team, SNAP_WIN); earn(R, p, SNAP_WIN); reveal(R, { pic: q.right, note: q.note, pid: p.id }); return { ok: true };
+    const late = q.seq[R.step] === q.right ? 0 : SECS.snapStep * 1000 / FAST; clearInterval(R.stepper); add(R, p.team, SNAP_WIN); earn(R, p, SNAP_WIN); reveal(R, { pic: q.right, note: q.note, pid: p.id, t: Date.now() - R.stepAt + late }); return { ok: true };
   }
   R.out.add(p.id); add(R, p.team, -SNAP_LOSE); earn(R, p, -SNAP_LOSE); push(R);
   if (live(R).every(x => R.out.has(x.id))) endSoon(R);
@@ -262,7 +290,8 @@ function tf(R) {
   if (!R.tf || !R.tf.length) {
     let l = bank.potato.filter(q => !R.used.has(qid(q[0])) && !R.facts.has(q[2]));
     if (l.length < 6) { bank.potato.forEach(q => R.used.delete(qid(q[0]))); l = bank.potato.filter(q => !R.facts.has(q[2]) && q[0] !== (R.hot || {}).text); }
-    R.tf = shuffle(l);
+    const piles = {}; shuffle(l).forEach(q => (piles[bank.TOPIC.get(q)] ||= []).push(q)); // deal topics in turn
+    R.tf = []; while (R.tf.length < l.length) shuffle(Object.values(piles)).forEach(p => { if (p.length) R.tf.unshift(p.pop()); });
   }
   const q = R.tf.pop(); R.used.add(qid(q[0])); return q;
 }
@@ -428,7 +457,7 @@ http.createServer((req, res) => {
     req.on('end', () => { let out; try { out = api(JSON.parse(b)); } catch (e) { console.error(e); out = { err: 'Something went wrong. Try again.' }; } res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(out)); });
     return;
   }
-  const f = Object.hasOwn(FILES, dec(u.pathname)) && FILES[dec(u.pathname)], ext = f && path.extname(f);
+  const f = Object.hasOwn(FILES, dec(u.pathname)) && FILES[dec(u.pathname)], ext = f && path.extname(f).toLowerCase();
   if (!f || !MIME[ext]) { res.writeHead(404); return res.end('Not found'); }
   res.writeHead(200, { 'Content-Type': MIME[ext], 'Cache-Control': ext === '.woff2' ? 'max-age=86400' : 'no-cache' }); fs.createReadStream(path.join(__dirname, 'public', f)).pipe(res);
 }).listen(PORT, () => console.log(`\n  Party quiz is running\n\n  On this computer, open:   http://localhost:${PORT}/tv\n  Phones on your Wi-Fi use: ${lan() || '(no network found)'}\n`));

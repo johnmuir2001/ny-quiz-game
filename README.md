@@ -25,8 +25,8 @@ Free sites go to sleep when unused and take about a minute to wake. Open the TV 
 - Restarting the server ends the game in progress.
 - "Play again" uses fresh questions. The TV's browser remembers which ones you've had.
 
-## Use your own pictures in Snap!
-Put the image files in `public/pics`, then in the Snap! section of `questions.js` use `'photo.jpg|Name to show'` as a picture. Each question needs one right picture and five wrong ones.
+## Add pictures to Snap!
+The list of file names is in `public/pics/put-your-own-pictures-here.txt`. Upload the images into `public/pics`. Each set of six switches on by itself when it's complete, and up to half of the round will use them. To add a whole new set, copy one in `photoSets` in `questions.js`.
 
 ## Credits
 Flags: flag-icons (MIT). Drawings: Fluent Emoji by Microsoft (MIT). Maps: Natural Earth via world-atlas (ISC). QR code: qrcode-generator (MIT). Fonts: Dela Gothic One and Figtree (OFL).

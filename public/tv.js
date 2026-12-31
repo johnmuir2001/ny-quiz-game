@@ -10,7 +10,14 @@ let ac, mute = false;
 function tone(f, d = .12, type = 'square', g = .06, at = 0, to) { if (!ac || mute) return; const t = ac.currentTime + at, o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + d); }
 const tune = (n, s = .1, type = 'triangle', g = .13) => n.forEach((f, i) => f && tone(f, s * 2.2, type, g, i * s));
 const snd = {
-  join: () => tune([523, 784]), tick: () => tone(1100, .04, 'square', .03), lock: () => tone(660, .07, 'triangle', .09), go: () => tune([392, 392, 523], .09),
+  join: () => tune([523, 784]), tick: () => tone(1100, .04, 'square', .03), 
+  // 10 to 6: one loud beat a second. 5 to 1: a drum, a rising alarm and a double beat.
+  count(n) {
+    if (n > 5) { tone(740, .16, 'triangle', .3); tone(110, .14, 'sine', .4, 0, 55); return; }
+    const f = 740 * Math.pow(1.122, 5 - n); tone(f, .2, 'square', .2); tone(f * 1.5, .2, 'sawtooth', .1); tone(130, .2, 'sine', .7, 0, 45); tone(f, .12, 'square', .16, .5); tone(130, .15, 'sine', .55, .5, 45);
+    if (n < 3) { tone(f, .09, 'square', .14, .25); tone(f, .09, 'square', .14, .75); }
+  },
+  lock: () => tone(660, .07, 'triangle', .09), go: () => tune([392, 392, 523], .09),
   intro: () => tune([262, 330, 392, 523, 392, 523, 659], .12), reveal: () => tune([523, 659, 784, 1047], .09), rob: () => { tone(900, .5, 'sawtooth', .07, 0, 120); }, pass: () => tone(300, .18, 'triangle', .15, 0, 900), bad: () => tone(160, .3, 'sawtooth', .09),
   boom() { if (!ac || mute) return; const b = ac.createBuffer(1, ac.sampleRate * 1.4, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = .9; s.buffer = b; s.connect(f).connect(g).connect(ac.destination); s.start(); },
   win: () => tune([523, 523, 523, 698, 880, 784, 698, 880, 1047], .14),
@@ -58,7 +65,8 @@ const NAMES = new Intl.DisplayNames('en-GB', { type: 'region' }), SPECIAL = { 'h
 const svg = n => 'data:image/svg+xml,' + encodeURIComponent(PICS[n] || '');
 function pic(p) { const [ref, own] = p.split('|'), [k, v] = ref.split(':'); if (!v) return { src: 'pics/' + encodeURIComponent(ref), name: own || '', cls: 'own' }; return k === 'pic' ? { src: svg(v), name: SPECIAL[v] || v[0].toUpperCase() + v.slice(1), cls: 'art' } : { src: svg(k + '-' + v), name: NAMES.of(v.toUpperCase()), cls: k }; }
 const img = p => `<div class="snap ${pic(p).cls}"><img src="${esc(pic(p).src)}" alt=""></div>`;
-const day = s => new Date(s + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+const secs = ms => (Math.max(100, ms) / 1000).toFixed(1) + ' seconds';
+const day = s => s.length === 4 ? s : new Date(s + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
 const TIER = ['Obvious', 'Fair', 'Good find', 'Rare', 'Ultra rare'];
 function joinUrl() { const local = /^(localhost|127\.|\[::1)/.test(location.hostname); return (local && G.lan ? G.lan : location.origin) + '/?r=' + S.code; }
 function main() {
@@ -82,7 +90,7 @@ function main() {
     if (type === 'order') return `<h2>Put these in order, earliest first</h2><div class="tl" style="text-align:left;width:100%">${q.items.map(x => `<div>${esc(x)}</div>`).join('')}</div>`;
     if (type === 'closest') return `<h1 style="font-size:5.4rem">${esc(q.text)}</h1><p class="note">Agree on one number. Nearest wins.</p>`;
   }
-  if (ph === 'pick') return `<h1>${esc(pl(S.r.thief).av + ' ' + pl(S.r.thief).name)} was fastest!</h1><h2>Who’s getting robbed?</h2>`;
+  if (ph === 'pick') return `<h1>${esc(pl(S.r.thief).av + ' ' + pl(S.r.thief).name)} was fastest!</h1><h2>${secs(S.r.t)}. Who’s getting robbed?</h2>`;
   if (ph === 'fuse') { const p = pl(S.hot.pid); return `<div class="pot" style="text-align:left;width:100%"><div id="spud"></div><div><p class="pill t${p.team}" style="font-size:3rem">${esc(p.av + ' ' + p.name)}</p><h2 style="font-size:4.4rem;margin:1.6rem 0">${esc(S.hot.text)}</h2><p style="font-size:2.4rem">${S.hot.flash === 'wrong' ? 'Wrong! Still got it. ' : ''}True or false?</p></div></div>`; }
   if (ph === 'reveal') return reveal(r, q, S.r, type);
   if (ph === 'board') { const s = [...S.teams].filter(t => t.n).sort((a, b) => b.score - a.score); return `<h2>Scores after ${esc(r.title)}</h2><div class="rows" style="width:80%;text-align:left">${s.map((t, i) => `<div class="row t${t.id}" style="animation-delay:${(s.length - i) * .35}s"><span>${esc(t.name)}</span><span>${sgn(t.rgain)} this round</span><span class="d num">${fmt(t.score)}</span></div>`).join('')}</div>${r.next ? `<p class="note">Next up: ${esc(r.next)}</p>` : ''}`; }
@@ -98,15 +106,24 @@ function main() {
 }
 function reveal(r, q, x, type) {
   const note = x.note ? `<p class="note">${esc(x.note)}</p>` : '', who = i => S.players.filter(p => x.picks && x.picks[p.id] === i).map(p => p.av).join('');
-  if (type === 'year') return h2(q.text) + cards({ correct: x.correct, who }) + note;
-  if (type === 'steal') return h2(q.text) + cards({ correct: x.correct, who }) + (x.victim !== undefined ? `<p class="note"><span class="pill">${esc(pl(x.thief).name)} stole ${fmt(x.amt)} from ${esc(T(x.victim).name)}</span></p>` : x.broke ? `<p class="note"><span class="pill">${esc(pl(x.thief).name)} was fastest, but there are no points to steal</span></p>` : note);
-  if (type === 'snap') return `${h2(q.text)}${img(x.pic)}<p class="note">${x.pid ? `<span class="pill t${pl(x.pid).team}">${esc(pl(x.pid).av + ' ' + pl(x.pid).name)} got it!</span> ` : 'Nobody got it. '}${esc(x.note || pic(x.pic).name)}</p>`;
+  if (type === 'year') return h2(q.text) + cards({ correct: x.correct, who }) + `<div class="fast">${x.fast.length ? '<b class="d">Fastest</b>' + x.fast.map((f, i) => `<span class="pill t${pl(f.pid).team}">${i + 1}. ${esc(pl(f.pid).av + ' ' + pl(f.pid).name)} <small class="num">${secs(f.t)}</small></span>`).join('') : '<b>Nobody got it</b>'}</div>` + note;
+  if (type === 'steal') return h2(q.text) + cards({ correct: x.correct, who }) + (x.victim !== undefined ? `<p class="note"><span class="pill">${esc(pl(x.thief).name)} answered in ${secs(x.t)} and stole ${fmt(x.amt)} from ${esc(T(x.victim).name)}</span></p>` : x.broke ? `<p class="note"><span class="pill">${esc(pl(x.thief).name)} was fastest, in ${secs(x.t)}, but there are no points to steal</span></p>` : note);
+  if (type === 'snap') return `${h2(q.text)}${img(x.pic)}<p class="note">${x.pid ? `<span class="pill t${pl(x.pid).team}">${esc(pl(x.pid).av + ' ' + pl(x.pid).name)} got it in ${secs(x.t)}!</span> ` : 'Nobody got it. '}${esc(x.note || pic(x.pic).name)}</p>`;
   if (type === 'allin') return h2(q.text) + cards({ correct: x.correct, who: i => x.rows.filter(w => w.v === i).map(w => `<span class="pill t${w.tid}" style="font-size:1.4rem;letter-spacing:0">${esc(T(w.tid).name)}</span>`).join(' ') }) + note;
-  if (type === 'rare') return `${h2(q.text)}<div class="finds" style="width:100%;text-align:left">${x.list.map((a, i) => { const p = pl(a.pid); return `<div class="t${p.team} ${a.ok ? '' : 'bad'}" style="animation-delay:${i * .12}s">${a.text ? esc(a.text) : 'No answer'}${a.ok ? `, ${fmt(a.pts)}` : ''}<small>${esc(p.av + ' ' + p.name)}: ${a.ok ? (a.allowed ? 'allowed by the host' : TIER[a.tier] + (a.dup ? ', but matched' : '')) : a.text ? 'not on the list' : 'out of time'}</small></div>`; }).join('')}</div>${x.unsaid.length ? `<p class="note">Rare ones you missed: ${x.unsaid.map(esc).join(', ')}</p>` : ''}`;
+  if (type === 'rare') return rareBoard(q, x);
   if (type === 'order') return `<h2>Here’s the right order</h2><div class="tl" style="text-align:left;width:100%">${x.right.map((k, i) => `<div style="animation-delay:${i * .5}s"><span class="d">${day(x.dates[i])}</span>${esc(q.items[k])}</div>`).join('')}</div>`;
   if (type === 'closest') return `${h2(q.text)}<h1>${esc(q.pre + fmt(x.answer) + q.post)}</h1><div class="rows" style="width:86%;text-align:left">${x.rows.map((w, i) => `<div class="row t${w.tid}" style="padding:.7rem 1.8rem;animation-delay:${(x.rows.length - i) * .3}s"><span>${esc(T(w.tid).name)}</span><span>${w.v === null ? 'No answer' : esc(q.pre + fmt(w.v) + q.post) + (w.exact ? ' (spot on!)' : '')}</span><span class="d num">${sgn(w.pts)}</span></div>`).join('')}</div>${note}`;
   if (type === 'room') { const [a, b] = x.split; return `${h2(q.text)}<div class="split" style="width:100%;text-align:left;--s:minmax(18rem,${a || .01}fr) minmax(18rem,${b || .01}fr)"><div class="c0"><span class="d">${a}</span>${esc(q.opts[0])}</div><div class="c1"><span class="d">${b}</span>${esc(q.opts[1])}</div></div><div class="rows" style="width:80%;text-align:left">${x.rows.map(w => `<div class="row t${w.tid}" style="padding:.7rem 1.8rem"><span>${esc(T(w.tid).name)}</span><span>${w.v === null ? 'No guess' : 'Guessed ' + w.v}</span><span class="d num">${sgn(w.pts)}</span></div>`).join('')}</div>`; }
   if (type === 'potato') return x.boom ? `<h1 style="font-size:13rem">BOOM!</h1><h2>${esc(pl(x.boom).av + ' ' + pl(x.boom).name)} was holding it</h2><p class="note">${x.delta ? `${esc(T(x.team).name)} lose ${fmt(-x.delta)} points.` : 'Luckily, they had no points to lose.'}</p>` : '<h2>Nobody was here to hold it</h2>';
+}
+// Five columns, one per level: what people said, then samples of what they could have said.
+function rareBoard(q, x) {
+  const who = a => esc(pl(a.pid).av + ' ' + pl(a.pid).name), miss = x.list.filter(a => !a.ok);
+  const cols = x.levels.map((l, i) => {
+    const said = {}; x.list.filter(a => a.ok && a.tier === i).forEach(a => (said[a.text] ||= []).push(a)); const s = Object.entries(said), room = s.length > 5 ? 1 : Math.min(5, Math.max(1, 6 - Math.ceil(s.length * 1.4))), show = l.left.slice(0, room), more = l.n - show.length;
+    return `<div style="animation-delay:${i * .35}s"><b class="d">${TIER[i]}</b><b class="p num">${fmt((i + 1) * 200)}</b>${s.map(([t, a]) => `<div class="hit t${pl(a[0].pid).team} ${s.length > 5 ? 'tight' : ''}">${esc(t)}${a[0].dup ? ' (half)' : ''}<small>${s.length > 5 ? a.map(z => esc(pl(z.pid).av)).join('') : a.map(who).join(', ')}</small></div>`).join('')}${show.map(t => `<p>${esc(t)}</p>`).join('')}${more > 0 ? `<p class="more">and ${more} more</p>` : ''}</div>`;
+  }).join('');
+  return `<h2 style="font-size:2.9rem">${esc(q.text)}</h2><div class="levels">${cols}</div>${miss.length ? `<p class="missed">No points: ${miss.map(a => who(a) + (a.text ? ` (“${esc(a.text)}”)` : '')).join(', ')}</p>` : ''}`;
 }
 function foot() {
   const open = ['answer', 'vote', 'guess', 'bet'].includes(S.phase), hud = S.phase === 'bet' || S.phase === 'guess' || (S.phase === 'answer' && ['order', 'closest', 'allin'].includes(S.round.type)), bets = S.phase !== 'bet' && S.bets;
@@ -129,8 +146,9 @@ addEventListener('keydown', e => { if (e.repeat) return; if ((e.key === ' ' || e
 let lastS = -1, lastT = 0;
 setInterval(() => {
   if (!S) return; const left = Math.max(0, dead - Date.now()), s = Math.ceil(left / 1000);
-  if (S.total) { $('bar').firstChild.style.transform = `scaleX(${Math.min(1, left / S.total)})`; if ($('clock')) $('clock').textContent = !S.total || ['read', 'ready'].includes(S.phase) ? '' : s; if (s !== lastS && s <= 5 && s > 0 && !['read', 'ready'].includes(S.phase)) snd.tick(); lastS = s; }
-  else if ($('clock')) $('clock').textContent = '';
+  if (S.total) { $('bar').firstChild.style.transform = `scaleX(${Math.min(1, left / S.total)})`; if ($('clock')) $('clock').textContent = !S.total || ['read', 'ready'].includes(S.phase) ? '' : s; if (s !== lastS && !['read', 'ready', 'snap'].includes(S.phase)) { if (s <= 10 && s > 0) snd.count(s); $('tv').dataset.hurry = s <= 0 || s > 10 ? '' : s > 5 ? 'soon' : 'now'; } lastS = s; }
+  else { if ($('clock')) $('clock').textContent = ''; $('tv').dataset.hurry = ''; }
+  if (['read', 'ready', 'snap'].includes(S.phase)) $('tv').dataset.hurry = '';
   if (S.phase === 'fuse') { const gap = Math.max(110, 800 - (Date.now() - since) / 45000 * 690); if (Date.now() - lastT > gap) { lastT = Date.now(); snd.tick(); } }
 }, 50);
 const test = +new URLSearchParams(location.search).get('midnight'), mid = test ? new Date(Date.now() + test * 1000) : (() => { const n = new Date(); return n.getMonth() === 11 && n.getDate() === 31 ? new Date(n.getFullYear() + 1, 0, 1) : null; })();
